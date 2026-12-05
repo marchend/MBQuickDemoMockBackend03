@@ -1,0 +1,23 @@
+{
+  "name": "mbquickdemo-mock-backend-03",
+  "version": "0.1.0",
+  "description": "Mock banking backend for the Acme Bank iOS demo app — fixture-backed login/home endpoints.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "jest",
+    "lint": "node --check src/app.js && node --check src/server.js"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "express": "^4.19.2"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "supertest": "^6.3.4"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
