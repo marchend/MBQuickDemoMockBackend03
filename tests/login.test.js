@@ -29,6 +29,31 @@ describe('POST /api/login', () => {
     expect(res.body.token).toBe(TOKEN);
   });
 
+  it('accepts an all-uppercase, whitespace-padded username', async () => {
+    const res = await request(app)
+      .post('/api/login')
+      .send({
+        username: `  ${credentials.username.toUpperCase()}  `,
+        password: credentials.password,
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      token: TOKEN,
+      customerId: customer.customerId,
+      firstName: customer.firstName,
+    });
+  });
+
+  it('never trims the password — a padded password is a 401', async () => {
+    const res = await request(app)
+      .post('/api/login')
+      .send({ username: credentials.username, password: ` ${credentials.password} ` });
+
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual({ error: 'Incorrect username or password.' });
+  });
+
   it('matches the password exactly — wrong case is a 401', async () => {
     const res = await request(app)
       .post('/api/login')
@@ -61,10 +86,29 @@ describe('POST /api/login', () => {
     expect(res.body).toEqual({ error: 'Username and password are required.' });
   });
 
-  it('returns 400 for an empty body', async () => {
+  it('returns 400 for an empty-string username', async () => {
+    const res = await request(app)
+      .post('/api/login')
+      .send({ username: '', password: credentials.password });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: 'Username and password are required.' });
+  });
+
+  it('returns 400 for an empty-string password', async () => {
+    const res = await request(app)
+      .post('/api/login')
+      .send({ username: credentials.username, password: '' });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: 'Username and password are required.' });
+  });
+
+  it('returns 400 (not 401) when both fields are missing', async () => {
     const res = await request(app).post('/api/login').send({});
 
     expect(res.status).toBe(400);
+    expect(res.status).not.toBe(401);
     expect(res.body).toEqual({ error: 'Username and password are required.' });
   });
 

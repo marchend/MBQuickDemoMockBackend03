@@ -59,10 +59,42 @@ const recentTransactions = [
   { transactionId: 'txn-101', description: 'Transfer to Savings', amount: -500.00, postedDate: '2024-05-10' },
 ];
 
+// The one demo user, composed from the constants above rather than restated,
+// so each value still has exactly one literal in this file. Routes read the
+// record through findByUsername() instead of re-implementing the match rules.
+const users = [
+  {
+    username: credentials.username,
+    password: credentials.password,
+    token: TOKEN,
+    customerId: customer.customerId,
+    firstName: customer.firstName,
+  },
+];
+
+// Usernames match case-insensitively and whitespace-trimmed (brief §5.1).
+// Passwords are deliberately NOT normalized anywhere: the caller compares
+// them exactly, so a whitespace-padded password must never authenticate.
+function normalizeUsername(value) {
+  return typeof value === 'string' ? value.trim().toLowerCase() : '';
+}
+
+// Returns the user record, or undefined when nothing matches. A blank or
+// non-string username can never match a real record.
+function findByUsername(username) {
+  const needle = normalizeUsername(username);
+  if (needle === '') {
+    return undefined;
+  }
+  return users.find((user) => normalizeUsername(user.username) === needle);
+}
+
 module.exports = {
   TOKEN,
   credentials,
   customer,
   accounts,
   recentTransactions,
+  users,
+  findByUsername,
 };
