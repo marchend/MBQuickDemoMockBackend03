@@ -1,1 +1,79 @@
 # MBQuickDemoMockBackend03
+
+A mock HTTP backend for the Acme Bank iOS demo app. It stands in for the
+identity and banking tiers with fixture data for **one** hard-coded demo
+customer — no database, no real auth, no external services. See
+`docs/bootstrap.md` for the full brief and `openapi.yaml` for the pinned
+API contract.
+
+## Prerequisites
+
+- Node.js 20 LTS
+
+## Install
+
+```bash
+npm install
+```
+
+## Run
+
+```bash
+npm start
+```
+
+Serves on `http://localhost:3000` by default (override with `PORT`).
+
+## Test
+
+```bash
+npm test
+```
+
+Runs the Jest + supertest suite in-process — no server needs to be running.
+
+## Demo credentials
+
+- Username: `bankuser.one@acmebank.com`
+- Password: `Password123`
+
+## Try it with curl
+
+**Login (success):**
+```bash
+curl -i -X POST http://localhost:3000/api/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username": "bankuser.one@acmebank.com", "password": "Password123"}'
+```
+
+**Login — 400 missing fields:**
+```bash
+curl -i -X POST http://localhost:3000/api/login \
+  -H 'Content-Type: application/json' \
+  -d '{}'
+```
+
+**Login — 401 wrong password:**
+```bash
+curl -i -X POST http://localhost:3000/api/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username": "bankuser.one@acmebank.com", "password": "wrong"}'
+```
+
+**Home (success):**
+```bash
+curl -i http://localhost:3000/api/home \
+  -H 'Authorization: Bearer mock-token-cust-1002'
+```
+
+**Home — 401 unauthorized:**
+```bash
+curl -i http://localhost:3000/api/home
+```
+
+## What's deferred
+
+Real Okta/OIDC, JWTs, password hashing, account lockout, rate limiting,
+multiple customers, sign-up/password-reset/profile editing, a logout
+endpoint, pagination, transfers/payments/search/notifications, and any
+database/ORM/cache. See `docs/bootstrap.md` §9.

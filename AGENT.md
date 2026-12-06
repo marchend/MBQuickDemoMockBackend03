@@ -1,0 +1,92 @@
+# MBQuickDemoMockBackend03
+
+## Overview
+
+A mock HTTP backend for the Acme Bank iOS demo app. It stands in for the
+identity and banking tiers (Acme's real Okta procurement won't be ready in
+time) by serving two fixed endpoints — login and a home-screen data feed —
+from one fixture-data module, for a single hard-coded demo customer. This
+repo serves; it does not consume anything.
+
+## Tech stack
+
+- Node.js 20 LTS, Express 4, plain CommonJS — no TypeScript, no build step
+- Jest + supertest — app exported without `listen()`, tests run in-process
+- No database, ORM, cache, or external service
+
+## Run locally
+
+```bash
+npm install
+npm start      # serves on PORT, default 3000
+```
+
+## Run tests
+
+```bash
+npm test
+```
+
+## Directory structure
+
+```
+src/
+  app.js            # builds and exports the Express app (no listen)
+  server.js         # only place that calls listen; reads PORT
+  routes/
+    login.js        # POST /api/login
+    home.js         # GET  /api/home
+  data/
+    fixtures.js      # single source of truth: customer, accounts, transactions
+  lib/
+    errors.js         # { "error": "<message>" } helper
+tests/
+  smoke.test.js
+openapi.yaml          # OpenAPI 3.0 contract — source of truth for iOS codegen
+```
+
+## Planned architecture
+
+- `POST /api/login`, `GET /api/home` — fixed fixture-backed endpoints
+  (implemented in this PR)
+- `openapi.yaml` contract describing both endpoints with examples matching
+  the fixtures exactly (implemented in this PR)
+- Fixture data module as sole source of truth for the demo customer,
+  accounts, and transactions (implemented in this PR)
+- Real Okta/OIDC, JWTs, refresh tokens, password hashing, account lockout,
+  rate limiting (deferred — future PR, likely never for this mock repo per
+  the brief)
+- Multiple customers, sign-up, password reset, profile editing (deferred —
+  future PR)
+- Logout endpoint — not planned; logout is a client-side token discard
+- Pagination, per-account/transaction detail endpoints, transfers,
+  payments, search, notifications (deferred — future PR)
+- Any database, ORM, cache, or external service (deferred — future PR)
+
+## Deferred work
+
+- Real Okta/OIDC integration, JWTs, refresh tokens, password hashing
+- Account lockout, rate limiting
+- Multiple customers, sign-up, password reset, profile editing
+- Logout endpoint (explicitly out of scope — client discards token)
+- Pagination, per-account transaction endpoints, account/transaction detail
+  endpoints, transfers, payments, search, notifications
+- Any database, ORM, cache, or external service
+
+## Git Workflow
+
+> **Default PR target branch: `develop`.** Every feature/refactor/docs PR
+> opens against `develop`. PRs are only opened against `qa`, `uat`, or
+> `main` for explicit promotion PRs.
+
+**Branch model (`develop` → `qa` → `uat` → `main`):**
+
+| Branch  | Role                                 | Receives PRs from              | Promotes to |
+|---------|--------------------------------------|---------------------------------|-------------|
+| develop | Default integration branch           | feature branches                | qa          |
+| qa      | First quality gate                   | develop (promotion PR)          | uat         |
+| uat     | Pre-prod acceptance                  | qa (promotion PR)               | main        |
+| main    | Production / release tags            | uat (promotion PR)              | tagged only |
+
+All feature PRs MUST target `develop`. Never open a feature PR against
+`qa`, `uat`, or `main`. Promotions happen via dedicated promotion PRs.
