@@ -8,44 +8,55 @@ const credentials = {
   password: 'Password123',
 };
 
+// Field names below are the ones pinned in brief §5.2 (`name`,
+// `maskedNumber`, `phoneNumber`); the two fields §5.2 leaves to us are the
+// credit account's `availableCredit` and the non-credit `currency` code.
+// `currency` stays `CAD`: the rest of the demo data is Canadian (+1-647,
+// Toronto Hydro, Tim Hortons, Loblaws, a TFSA), and §4.2 puts these balances
+// on the Landing screen in front of the committee.
+// Change a value here and the endpoint changes — routes never hold a literal
+// body.
 const customer = {
   customerId: 'cust-1002',
   firstName: 'Bankuser',
   lastName: 'One',
-  phone: '+1-647-555-0198',
+  phoneNumber: '+1-647-555-0198',
   authProvider: 'Okta',
 };
 
+// Pinned order (§5.2): the app renders the array as it arrives, unsorted.
+// The CREDIT account carries `availableCredit` instead of `currency`, because
+// Landing shows "$4,756.90 available" under its balance (§4.2).
 const accounts = [
   {
     accountId: 'acct-11',
-    nickname: 'Everyday Chequing',
+    name: 'Everyday Chequing',
     type: 'CHEQUING',
-    last4: '3310',
+    maskedNumber: '3310',
     balance: 1542.88,
     currency: 'CAD',
   },
   {
     accountId: 'acct-12',
-    nickname: 'Rainy Day Savings',
+    name: 'Rainy Day Savings',
     type: 'SAVINGS',
-    last4: '7765',
+    maskedNumber: '7765',
     balance: 6120.00,
     currency: 'CAD',
   },
   {
     accountId: 'acct-13',
-    nickname: 'Cashback Mastercard',
+    name: 'Cashback Mastercard',
     type: 'CREDIT',
-    last4: '4490',
+    maskedNumber: '4490',
     balance: -243.10,
     availableCredit: 4756.90,
   },
   {
     accountId: 'acct-14',
-    nickname: 'TFSA Investment',
+    name: 'TFSA Investment',
     type: 'INVESTMENT',
-    last4: '8821',
+    maskedNumber: '8821',
     balance: 23410.55,
     currency: 'CAD',
   },
@@ -59,10 +70,30 @@ const recentTransactions = [
   { transactionId: 'txn-101', description: 'Transfer to Savings', amount: -500.00, postedDate: '2024-05-10' },
 ];
 
+// Static token → customerId map. The token is a fixed opaque string: no
+// expiry, no refresh, no session store (§5.1, §6). `Object.create(null)` so a
+// token like "constructor" or "toString" cannot resolve via Object.prototype.
+const tokenToCustomerId = Object.assign(Object.create(null), {
+  [TOKEN]: customer.customerId,
+});
+
+// The GET /api/home body, keyed by customerId, so the route looks the payload
+// up instead of assembling one (§5.2 + AC6: edit a value here, restart, and
+// the endpoint changes with no route code touched).
+const homeByCustomerId = Object.assign(Object.create(null), {
+  [customer.customerId]: {
+    customer,
+    accounts,
+    recentTransactions,
+  },
+});
+
 module.exports = {
   TOKEN,
   credentials,
   customer,
   accounts,
   recentTransactions,
+  tokenToCustomerId,
+  homeByCustomerId,
 };

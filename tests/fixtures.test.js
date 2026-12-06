@@ -28,7 +28,7 @@ describe('fixtures', () => {
       customerId: 'cust-1002',
       firstName: 'Bankuser',
       lastName: 'One',
-      phone: '+1-647-555-0198',
+      phoneNumber: '+1-647-555-0198',
       authProvider: 'Okta',
     });
   });
@@ -46,33 +46,33 @@ describe('fixtures', () => {
 
     expect(accounts[0]).toEqual({
       accountId: 'acct-11',
-      nickname: 'Everyday Chequing',
+      name: 'Everyday Chequing',
       type: 'CHEQUING',
-      last4: '3310',
+      maskedNumber: '3310',
       balance: 1542.88,
       currency: 'CAD',
     });
     expect(accounts[1]).toEqual({
       accountId: 'acct-12',
-      nickname: 'Rainy Day Savings',
+      name: 'Rainy Day Savings',
       type: 'SAVINGS',
-      last4: '7765',
+      maskedNumber: '7765',
       balance: 6120.0,
       currency: 'CAD',
     });
     expect(accounts[2]).toEqual({
       accountId: 'acct-13',
-      nickname: 'Cashback Mastercard',
+      name: 'Cashback Mastercard',
       type: 'CREDIT',
-      last4: '4490',
+      maskedNumber: '4490',
       balance: -243.1,
       availableCredit: 4756.9,
     });
     expect(accounts[3]).toEqual({
       accountId: 'acct-14',
-      nickname: 'TFSA Investment',
+      name: 'TFSA Investment',
       type: 'INVESTMENT',
-      last4: '8821',
+      maskedNumber: '8821',
       balance: 23410.55,
       currency: 'CAD',
     });
@@ -108,6 +108,42 @@ describe('fixtures', () => {
     recentTransactions.forEach((txn) => {
       expect(typeof txn.amount).toBe('number');
       expect(txn.postedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    });
+  });
+
+  it('maps exactly one token to the demo customer, with no inherited keys', () => {
+    const { tokenToCustomerId } = fixtures;
+
+    expect(Object.keys(tokenToCustomerId)).toEqual([fixtures.TOKEN]);
+    expect(tokenToCustomerId[fixtures.TOKEN]).toBe(fixtures.customer.customerId);
+    // Null-prototype map: "constructor" must not resolve to anything.
+    expect(Object.getPrototypeOf(tokenToCustomerId)).toBeNull();
+  });
+
+  it('keys the home payload by customerId so the route holds no literal body', () => {
+    const { homeByCustomerId, customer, accounts, recentTransactions } = fixtures;
+
+    expect(Object.keys(homeByCustomerId)).toEqual([customer.customerId]);
+    expect(homeByCustomerId[customer.customerId]).toEqual({
+      customer,
+      accounts,
+      recentTransactions,
+    });
+    expect(Object.getPrototypeOf(homeByCustomerId)).toBeNull();
+  });
+
+  it('gives every token-resolved customerId a home payload', () => {
+    const { tokenToCustomerId, homeByCustomerId } = fixtures;
+
+    // GET /api/home looks the body up with no "customer has no data" branch,
+    // because the guard can only ever produce a customerId that appears in
+    // this map. Adding a token without its home payload must fail here
+    // rather than serve an empty 200.
+    Object.keys(tokenToCustomerId).forEach((token) => {
+      const customerId = tokenToCustomerId[token];
+      expect(
+        Object.prototype.hasOwnProperty.call(homeByCustomerId, customerId)
+      ).toBe(true);
     });
   });
 });
