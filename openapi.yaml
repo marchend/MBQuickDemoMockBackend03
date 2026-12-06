@@ -6,12 +6,18 @@ info:
     identity and banking tiers with fixture data for one hard-coded demo
     customer. No real auth, no database.
   version: 0.1.0
+  license:
+    name: UNLICENSED
 servers:
   - url: http://localhost:3000
 paths:
   /api/login:
     post:
       summary: Log in the demo customer
+      # Explicitly public: login is the endpoint that MINTS the bearer token,
+      # so it cannot require one. Declaring the empty list says that in the
+      # contract instead of leaving auth unstated.
+      security: []
       requestBody:
         required: true
         content:
@@ -34,6 +40,7 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [token, customerId, firstName]
                 properties:
                   token:
                     type: string
@@ -73,6 +80,7 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [customer, accounts, recentTransactions]
                 properties:
                   customer:
                     $ref: '#/components/schemas/Customer'
@@ -153,11 +161,15 @@ components:
   schemas:
     Error:
       type: object
+      required: [error]
       properties:
         error:
           type: string
     Customer:
       type: object
+      # Every field is present on the demo customer in src/data/fixtures.js,
+      # so none of them is optional in the generated client.
+      required: [customerId, firstName, lastName, phone, authProvider]
       properties:
         customerId:
           type: string
@@ -171,6 +183,10 @@ components:
           type: string
     Account:
       type: object
+      # The intersection of src/data/fixtures.js accounts: currency is absent
+      # on the CREDIT account and availableCredit on the other three, so those
+      # two stay optional. Everything else is guaranteed on every account.
+      required: [accountId, nickname, type, last4, balance]
       properties:
         accountId:
           type: string
@@ -178,16 +194,20 @@ components:
           type: string
         type:
           type: string
+          enum: [CHEQUING, SAVINGS, CREDIT, INVESTMENT]
         last4:
           type: string
         balance:
           type: number
+          format: double
         currency:
           type: string
         availableCredit:
           type: number
+          format: double
     Transaction:
       type: object
+      required: [transactionId, description, amount, postedDate]
       properties:
         transactionId:
           type: string
@@ -195,6 +215,7 @@ components:
           type: string
         amount:
           type: number
+          format: double
         postedDate:
           type: string
           format: date

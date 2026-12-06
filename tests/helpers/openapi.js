@@ -1,12 +1,14 @@
-// openapi.js (test helper) — reads an `example:` block straight out of the
-// committed openapi.yaml so tests can compare the published contract against
-// src/data/fixtures.js. The iOS client generates its types from openapi.yaml,
-// so an example that drifts from the fixtures ships broken types; pinning the
-// YAML itself is the only check that catches it.
+// openapi.js (test helper) — reads a node (an `example:` block, a schema
+// property) straight out of the committed openapi.yaml so tests can compare
+// the published contract against src/data/fixtures.js. The iOS client
+// generates its types from openapi.yaml, so an example or a type annotation
+// that drifts from the fixtures ships broken types; pinning the YAML itself
+// is the only check that catches it.
 //
 // Deliberately NOT a general YAML parser and deliberately no new dependency:
-// it understands exactly the subset openapi.yaml uses for example blocks
-// (nested mappings, sequences of mappings, quoted/unquoted scalars, numbers).
+// it understands exactly the subset openapi.yaml uses (nested mappings,
+// sequences of mappings, inline flow sequences like `enum: [A, B]`,
+// quoted/unquoted scalars, numbers).
 // Anything outside that subset throws loudly rather than parsing to something
 // plausible — a silent empty/partial parse would be a false green.
 const fs = require('fs');
@@ -53,7 +55,21 @@ function parseScalar(token) {
   if (token === 'false') return false;
   if (token === 'null' || token === '~') return null;
   if (/^-?\d+(\.\d+)?$/.test(token)) return Number(token);
+  if (token.startsWith('[') && token.endsWith(']')) {
+    return parseFlowSequence(token);
+  }
   return unquote(token);
+}
+
+// `[CHEQUING, SAVINGS]` → ['CHEQUING', 'SAVINGS']. Only the flat, one-line
+// form openapi.yaml uses for `enum:` / `required:`; nothing nested.
+function parseFlowSequence(token) {
+  const inner = token.slice(1, -1).trim();
+  if (inner === '') return [];
+  if (inner.includes('[') || inner.includes('{')) {
+    throw new Error(`openapi.yaml: nested flow sequence not supported: ${token}`);
+  }
+  return inner.split(',').map((item) => parseScalar(item.trim()));
 }
 
 // Returns the lines nested under `key` within `lines`, at that block's own
@@ -132,8 +148,8 @@ function parseMapping(lines, base) {
   return result;
 }
 
-// readExample(['paths', '/api/home', 'get', ...]) → the parsed example value.
-function readExample(keys, file = OPENAPI_PATH) {
+// readNode(['paths', '/api/home', 'get', ...]) → the parsed value at that path.
+function readNode(keys, file = OPENAPI_PATH) {
   let block = readLines(file);
   keys.forEach((key) => {
     block = childBlock(block, key);
@@ -173,10 +189,37 @@ const LOGIN_200_EXAMPLE = [
   'example',
 ];
 
+const HOME_200_SCHEMA = [
+  'paths',
+  '/api/home',
+  'get',
+  'responses',
+  '200',
+  'content',
+  'application/json',
+  'schema',
+];
+
+const CUSTOMER_SCHEMA = ['components', 'schemas', 'Customer'];
+const ACCOUNT_SCHEMA = ['components', 'schemas', 'Account'];
+const TRANSACTION_SCHEMA = ['components', 'schemas', 'Transaction'];
+
+const ACCOUNT_PROPERTIES = [...ACCOUNT_SCHEMA, 'properties'];
+
+const TRANSACTION_PROPERTIES = [...TRANSACTION_SCHEMA, 'properties'];
+
 module.exports = {
   OPENAPI_PATH,
-  readExample,
+  readNode,
+  // Same reader; kept under its original name for the example call sites.
+  readExample: readNode,
   HOME_200_EXAMPLE,
   LOGIN_REQUEST_EXAMPLE,
   LOGIN_200_EXAMPLE,
+  HOME_200_SCHEMA,
+  CUSTOMER_SCHEMA,
+  ACCOUNT_SCHEMA,
+  TRANSACTION_SCHEMA,
+  ACCOUNT_PROPERTIES,
+  TRANSACTION_PROPERTIES,
 };
