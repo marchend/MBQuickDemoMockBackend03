@@ -18,9 +18,25 @@ function createApp() {
   });
 
   // Error handler — JSON, never Express's HTML default.
+  //
+  // A client error must not be reported as a server fault. express.json()
+  // rejects an unparseable body with a SyntaxError carrying status 400 and
+  // type 'entity.parse.failed'; discarding that status answered a fat-fingered
+  // curl against /api/login with 500 "Internal server error". Any 4xx an
+  // upstream middleware sets is honoured the same way; everything else — a
+  // genuine bug in our code — stays a 500 with no internals leaked.
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
-    sendError(res, 500, 'Internal server error');
+    if (err && err.type === 'entity.parse.failed') {
+      return sendError(res, 400, 'Malformed JSON request body.');
+    }
+
+    const status = Number(err && (err.status || err.statusCode));
+    if (status >= 400 && status < 500) {
+      return sendError(res, status, 'Bad request');
+    }
+
+    return sendError(res, 500, 'Internal server error');
   });
 
   return app;

@@ -112,6 +112,31 @@ describe('fixtures', () => {
   });
 });
 
+describe('findByUsername', () => {
+  it('finds the demo user ignoring case and surrounding whitespace', () => {
+    const expected = {
+      username: fixtures.credentials.username,
+      password: fixtures.credentials.password,
+      token: fixtures.TOKEN,
+      customerId: fixtures.customer.customerId,
+      firstName: fixtures.customer.firstName,
+    };
+
+    expect(fixtures.findByUsername(fixtures.credentials.username)).toEqual(expected);
+    expect(
+      fixtures.findByUsername(`  ${fixtures.credentials.username.toUpperCase()}  `)
+    ).toEqual(expected);
+  });
+
+  it('returns undefined for an unknown, blank, or non-string username', () => {
+    expect(fixtures.findByUsername('someone.else@acmebank.com')).toBeUndefined();
+    expect(fixtures.findByUsername('')).toBeUndefined();
+    expect(fixtures.findByUsername('   ')).toBeUndefined();
+    expect(fixtures.findByUsername(undefined)).toBeUndefined();
+    expect(fixtures.findByUsername(42)).toBeUndefined();
+  });
+});
+
 describe('openapi.yaml examples match the fixture module', () => {
   it('pins the /api/home 200 example to fixtures.js, field for field', () => {
     const example = readExample(HOME_200_EXAMPLE);
