@@ -37,6 +37,14 @@ Runs the Jest + supertest suite in-process — no server needs to be running.
 - Username: `bankuser.one@acmebank.com`
 - Password: `Password123`
 
+## Project layout notes
+
+`src/app.js` builds and exports the Express app (middleware, routes, error
+handling) without ever calling `listen()` — that's what lets the test suite
+drive it in-process via supertest with no real socket bound. `src/server.js`
+is the only file that calls `listen()`; it reads `PORT` (default `3000`) and
+is the entry point `npm start` runs.
+
 ## Try it with curl
 
 **Login (success):**
