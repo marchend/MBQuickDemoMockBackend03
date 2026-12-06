@@ -6,12 +6,18 @@ info:
     identity and banking tiers with fixture data for one hard-coded demo
     customer. No real auth, no database.
   version: 0.1.0
+  license:
+    name: UNLICENSED
 servers:
   - url: http://localhost:3000
 paths:
   /api/login:
     post:
       summary: Log in the demo customer
+      # Explicitly public: login is the endpoint that MINTS the bearer token,
+      # so it cannot require one. Declaring the empty list says that in the
+      # contract instead of leaving auth unstated.
+      security: []
       requestBody:
         required: true
         content:

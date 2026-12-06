@@ -4,7 +4,7 @@ A mock HTTP backend for the Acme Bank iOS demo app. It stands in for the
 identity and banking tiers with fixture data for **one** hard-coded demo
 customer — no database, no real auth, no external services. See
 `docs/bootstrap.md` for the full brief and `openapi.yaml` for the pinned
-API contract. Validate `openapi.yaml` with `npx @redocly/cli lint openapi.yaml`.
+API contract. Validate `openapi.yaml` with `npm run lint:contract`.
 
 ## Prerequisites
 
@@ -31,6 +31,18 @@ npm test
 ```
 
 Runs the Jest + supertest suite in-process — no server needs to be running.
+
+## Validate the contract
+
+```bash
+npm run lint:contract
+```
+
+Lints `openapi.yaml` as an OpenAPI 3.0 document with a pinned `@redocly/cli`
+(fetched via `npx`, so it stays off the install path for `npm start` and
+`npm test`). It also runs as the last step of `npm run lint` and in CI on
+every PR into `develop` — the Jest suite pins the contract's *values* against
+`src/data/fixtures.js`, this validates the *document*.
 
 ## Demo credentials
 
