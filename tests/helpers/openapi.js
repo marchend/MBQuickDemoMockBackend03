@@ -189,19 +189,24 @@ const LOGIN_200_EXAMPLE = [
   'example',
 ];
 
-const ACCOUNT_PROPERTIES = [
-  'components',
-  'schemas',
-  'Account',
-  'properties',
+const HOME_200_SCHEMA = [
+  'paths',
+  '/api/home',
+  'get',
+  'responses',
+  '200',
+  'content',
+  'application/json',
+  'schema',
 ];
 
-const TRANSACTION_PROPERTIES = [
-  'components',
-  'schemas',
-  'Transaction',
-  'properties',
-];
+const CUSTOMER_SCHEMA = ['components', 'schemas', 'Customer'];
+const ACCOUNT_SCHEMA = ['components', 'schemas', 'Account'];
+const TRANSACTION_SCHEMA = ['components', 'schemas', 'Transaction'];
+
+const ACCOUNT_PROPERTIES = [...ACCOUNT_SCHEMA, 'properties'];
+
+const TRANSACTION_PROPERTIES = [...TRANSACTION_SCHEMA, 'properties'];
 
 module.exports = {
   OPENAPI_PATH,
@@ -211,6 +216,10 @@ module.exports = {
   HOME_200_EXAMPLE,
   LOGIN_REQUEST_EXAMPLE,
   LOGIN_200_EXAMPLE,
+  HOME_200_SCHEMA,
+  CUSTOMER_SCHEMA,
+  ACCOUNT_SCHEMA,
+  TRANSACTION_SCHEMA,
   ACCOUNT_PROPERTIES,
   TRANSACTION_PROPERTIES,
 };

@@ -13,9 +13,22 @@ const {
   HOME_200_EXAMPLE,
   LOGIN_REQUEST_EXAMPLE,
   LOGIN_200_EXAMPLE,
+  HOME_200_SCHEMA,
+  CUSTOMER_SCHEMA,
+  ACCOUNT_SCHEMA,
+  TRANSACTION_SCHEMA,
   ACCOUNT_PROPERTIES,
   TRANSACTION_PROPERTIES,
 } = require('./helpers/openapi');
+
+// Keys present on EVERY object in `objects` — the exact set the service
+// guarantees, and therefore the exact set openapi.yaml must mark `required`.
+function alwaysPresentKeys(objects) {
+  const everyKey = [...new Set(objects.flatMap((obj) => Object.keys(obj)))];
+  return everyKey
+    .filter((key) => objects.every((obj) => obj[key] !== undefined))
+    .sort();
+}
 
 describe('fixtures', () => {
   it('exports the demo credentials and token', () => {
@@ -181,5 +194,44 @@ describe('openapi.yaml schema annotations match the fixture value shapes', () =>
     fixtures.accounts.forEach((account) => {
       expect(accountType.enum).toContain(account.type);
     });
+  });
+});
+
+// In OpenAPI every property is optional unless listed in `required`, so a
+// schema without one generates `var balance: Double?` on the iOS side even
+// though /api/home always sends it. These pin the required list to the set of
+// fields the fixtures actually guarantee, derived from fixtures.js rather than
+// restated, so adding a field to the data without declaring it fails here.
+describe('openapi.yaml required lists match the fields the fixtures guarantee', () => {
+  it('requires every Customer field', () => {
+    expect(readNode(CUSTOMER_SCHEMA).required.sort()).toEqual(
+      alwaysPresentKeys([fixtures.customer])
+    );
+  });
+
+  it('requires every Account field the fixtures always send, and no more', () => {
+    const required = readNode(ACCOUNT_SCHEMA).required;
+
+    expect(required.slice().sort()).toEqual(alwaysPresentKeys(fixtures.accounts));
+
+    // currency is absent on the CREDIT account and availableCredit on the
+    // other three: marking either required would generate a non-optional
+    // Swift property the live response cannot always fill.
+    expect(required).not.toContain('currency');
+    expect(required).not.toContain('availableCredit');
+  });
+
+  it('requires every Transaction field', () => {
+    expect(readNode(TRANSACTION_SCHEMA).required.sort()).toEqual(
+      alwaysPresentKeys(fixtures.recentTransactions)
+    );
+  });
+
+  it('requires all three top-level keys of the /api/home 200 body', () => {
+    expect(readNode(HOME_200_SCHEMA).required.sort()).toEqual([
+      'accounts',
+      'customer',
+      'recentTransactions',
+    ]);
   });
 });
