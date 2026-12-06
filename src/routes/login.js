@@ -4,10 +4,26 @@ const { sendError } = require('../lib/errors');
 
 const router = express.Router();
 
-// A field counts as supplied only when it is present and not an empty string.
-// No trimming here: " " is a (bad) password, not a missing one.
-function isBlank(value) {
+// Presence is judged by each field's OWN match rule, which is why these are
+// two functions and not one.
+//
+// The password is matched exactly, so it is never trimmed: " " is a (bad)
+// password and " Password123 " is a wrong one — both are 401s, not 400s.
+function isBlankPassword(value) {
   return value === undefined || value === null || value === '';
+}
+
+// The username is matched whitespace-trimmed (docs/bootstrap.md §5.1), so its
+// presence is judged on that same trimmed form: "   " carries no username at
+// all and takes the 400 path exactly like "". Deliberate — without this, "" is
+// a 400 while "   " is a 401, which is a boundary nobody chose. A non-string
+// value (e.g. 42) is still a supplied-but-wrong username and falls through to
+// the lookup, which answers 401.
+function isBlankUsername(value) {
+  if (typeof value === 'string') {
+    return value.trim() === '';
+  }
+  return value === undefined || value === null;
 }
 
 // POST /api/login — checked in order: missing/empty fields (400), THEN
@@ -20,7 +36,7 @@ function isBlank(value) {
 router.post('/login', (req, res) => {
   const { username, password } = req.body || {};
 
-  if (isBlank(username) || isBlank(password)) {
+  if (isBlankUsername(username) || isBlankPassword(password)) {
     return sendError(res, 400, 'Username and password are required.');
   }
 

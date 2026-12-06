@@ -60,8 +60,10 @@ const recentTransactions = [
 ];
 
 // The one demo user, composed from the constants above rather than restated,
-// so each value still has exactly one literal in this file. Routes read the
-// record through findByUsername() instead of re-implementing the match rules.
+// so each value still has exactly one literal in this file. Deliberately NOT
+// exported: findByUsername() is the only seam callers need, so the password
+// stays off this module's public surface. Routes read the record through that
+// lookup instead of re-implementing the match rules.
 const users = [
   {
     username: credentials.username,
@@ -95,6 +97,5 @@ module.exports = {
   customer,
   accounts,
   recentTransactions,
-  users,
   findByUsername,
 };
