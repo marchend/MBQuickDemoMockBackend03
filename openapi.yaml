@@ -178,14 +178,17 @@ components:
           type: string
         type:
           type: string
+          enum: [CHEQUING, SAVINGS, CREDIT, INVESTMENT]
         last4:
           type: string
         balance:
           type: number
+          format: double
         currency:
           type: string
         availableCredit:
           type: number
+          format: double
     Transaction:
       type: object
       properties:
@@ -195,6 +198,7 @@ components:
           type: string
         amount:
           type: number
+          format: double
         postedDate:
           type: string
           format: date

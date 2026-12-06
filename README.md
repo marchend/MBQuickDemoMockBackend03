@@ -4,7 +4,7 @@ A mock HTTP backend for the Acme Bank iOS demo app. It stands in for the
 identity and banking tiers with fixture data for **one** hard-coded demo
 customer — no database, no real auth, no external services. See
 `docs/bootstrap.md` for the full brief and `openapi.yaml` for the pinned
-API contract.
+API contract. Validate `openapi.yaml` with `npx @redocly/cli lint openapi.yaml`.
 
 ## Prerequisites
 

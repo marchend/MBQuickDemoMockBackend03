@@ -27,6 +27,8 @@ npm start      # serves on PORT, default 3000
 npm test
 ```
 
+Validate the published contract with `npx @redocly/cli lint openapi.yaml`.
+
 ## Directory structure
 
 ```

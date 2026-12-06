@@ -9,9 +9,12 @@
 const fixtures = require('../src/data/fixtures');
 const {
   readExample,
+  readNode,
   HOME_200_EXAMPLE,
   LOGIN_REQUEST_EXAMPLE,
   LOGIN_200_EXAMPLE,
+  ACCOUNT_PROPERTIES,
+  TRANSACTION_PROPERTIES,
 } = require('./helpers/openapi');
 
 describe('fixtures', () => {
@@ -138,6 +141,45 @@ describe('openapi.yaml examples match the fixture module', () => {
       token: fixtures.TOKEN,
       customerId: fixtures.customer.customerId,
       firstName: fixtures.customer.firstName,
+    });
+  });
+});
+
+// The examples above pin the VALUES; these pin the TYPE ANNOTATIONS the iOS
+// client actually generates from. A money field left as a bare `number` or an
+// account `type` left as a bare `string` generates a weaker type than the
+// service guarantees, and nothing else in the suite would notice.
+describe('openapi.yaml schema annotations match the fixture value shapes', () => {
+  const MONEY = { type: 'number', format: 'double' };
+
+  it('annotates every money field as number/double', () => {
+    expect(readNode([...ACCOUNT_PROPERTIES, 'balance'])).toEqual(MONEY);
+    expect(readNode([...ACCOUNT_PROPERTIES, 'availableCredit'])).toEqual(MONEY);
+    expect(readNode([...TRANSACTION_PROPERTIES, 'amount'])).toEqual(MONEY);
+  });
+
+  it('annotates postedDate as a date-only string, not a timestamp', () => {
+    expect(readNode([...TRANSACTION_PROPERTIES, 'postedDate'])).toEqual({
+      type: 'string',
+      format: 'date',
+    });
+  });
+
+  it('constrains the account type to the enum the fixtures actually use', () => {
+    const accountType = readNode([...ACCOUNT_PROPERTIES, 'type']);
+
+    expect(accountType.type).toBe('string');
+    expect(accountType.enum).toEqual([
+      'CHEQUING',
+      'SAVINGS',
+      'CREDIT',
+      'INVESTMENT',
+    ]);
+
+    // A fixture type missing from the enum ships an iOS enum that cannot
+    // decode the live /api/home response.
+    fixtures.accounts.forEach((account) => {
+      expect(accountType.enum).toContain(account.type);
     });
   });
 });
