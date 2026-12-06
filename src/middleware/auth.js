@@ -10,7 +10,12 @@ const { sendError } = require('../lib/errors');
 
 // "Bearer" + at least one whitespace + at least one non-whitespace char.
 // `Bearer` alone, `Bearer   `, `Basic <token>` and a bare token all miss.
-const BEARER_HEADER = /^Bearer\s+(\S.*)$/;
+//
+// The scheme match is case-insensitive (`/i`) because RFC 7235 §2.1 makes
+// auth scheme names case-insensitive: `bearer <token>` is the same request
+// as `Bearer <token>`, and 401-ing it would read as an auth failure rather
+// than the header typo it is. The TOKEN itself is still matched exactly.
+const BEARER_HEADER = /^Bearer\s+(\S.*)$/i;
 
 function requireBearerToken(req, res, next) {
   const header = req.get('Authorization') || '';

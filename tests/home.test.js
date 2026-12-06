@@ -158,6 +158,23 @@ describe('GET /api/home', () => {
     expect(res.body).toEqual(UNAUTHORIZED);
   });
 
+  it('accepts the bearer scheme in any case (RFC 7235 §2.1)', async () => {
+    const lower = await getHome(`bearer ${TOKEN}`);
+    const upper = await getHome(`BEARER ${TOKEN}`);
+
+    expect(lower.status).toBe(200);
+    expect(upper.status).toBe(200);
+    expect(lower.body).toEqual({ customer, accounts, recentTransactions });
+  });
+
+  it('still rejects a token whose case differs from the fixture token', async () => {
+    // Only the SCHEME is case-insensitive; the token is matched exactly.
+    const res = await getHome(`Bearer ${TOKEN.toUpperCase()}`);
+
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual(UNAUTHORIZED);
+  });
+
   it('returns 401 for the wrong auth scheme', async () => {
     const res = await getHome(`Basic ${TOKEN}`);
 
@@ -197,25 +214,5 @@ describe('GET /api/home', () => {
     );
 
     bodies.forEach((body) => expect(body).toEqual(UNAUTHORIZED));
-  });
-
-  it('falls through to the JSON 404 handler when the token resolves to a customer with no data', async () => {
-    jest.resetModules();
-    jest.doMock('../src/data/fixtures', () => ({
-      ...jest.requireActual('../src/data/fixtures'),
-      homeByCustomerId: Object.create(null),
-    }));
-
-    // eslint-disable-next-line global-require
-    const appWithoutHomeData = require('../src/app');
-    const res = await request(appWithoutHomeData)
-      .get('/api/home')
-      .set('Authorization', `Bearer ${TOKEN}`);
-
-    jest.dontMock('../src/data/fixtures');
-    jest.resetModules();
-
-    expect(res.status).toBe(404);
-    expect(res.body).toEqual({ error: 'Not found' });
   });
 });

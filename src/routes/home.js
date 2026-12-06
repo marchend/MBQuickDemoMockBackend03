@@ -10,18 +10,10 @@ const router = express.Router();
 // The body is looked up in the fixture module and serialized as-is: no
 // literal data, no sorting, no reshaping, so both arrays keep their pinned
 // §5.2 order and editing a fixture value changes the response on restart.
-router.get('/home', requireBearerToken, (req, res, next) => {
-  const home = Object.prototype.hasOwnProperty.call(homeByCustomerId, req.customerId)
-    ? homeByCustomerId[req.customerId]
-    : null;
-
-  if (!home) {
-    // An authenticated customer with no fixture data: fall through to the
-    // app's JSON 404 handler rather than invent an empty payload.
-    return next();
-  }
-
-  return res.status(200).json(home);
-});
+// Every token in the fixture map resolves to a customerId that has an entry
+// here — tests/fixtures.test.js pins that invariant, so there is no
+// "authenticated customer with no data" case to branch on.
+router.get('/home', requireBearerToken, (req, res) =>
+  res.status(200).json(homeByCustomerId[req.customerId]));
 
 module.exports = router;

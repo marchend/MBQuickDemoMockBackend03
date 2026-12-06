@@ -11,6 +11,9 @@ const credentials = {
 // Field names below are the ones pinned in brief §5.2 (`name`,
 // `maskedNumber`, `phoneNumber`); the two fields §5.2 leaves to us are the
 // credit account's `availableCredit` and the non-credit `currency` code.
+// `currency` stays `CAD`: the rest of the demo data is Canadian (+1-647,
+// Toronto Hydro, Tim Hortons, Loblaws, a TFSA), and §4.2 puts these balances
+// on the Landing screen in front of the committee.
 // Change a value here and the endpoint changes — routes never hold a literal
 // body.
 const customer = {
@@ -31,7 +34,7 @@ const accounts = [
     type: 'CHEQUING',
     maskedNumber: '3310',
     balance: 1542.88,
-    currency: 'USD',
+    currency: 'CAD',
   },
   {
     accountId: 'acct-12',
@@ -39,7 +42,7 @@ const accounts = [
     type: 'SAVINGS',
     maskedNumber: '7765',
     balance: 6120.00,
-    currency: 'USD',
+    currency: 'CAD',
   },
   {
     accountId: 'acct-13',
@@ -55,7 +58,7 @@ const accounts = [
     type: 'INVESTMENT',
     maskedNumber: '8821',
     balance: 23410.55,
-    currency: 'USD',
+    currency: 'CAD',
   },
 ];
 

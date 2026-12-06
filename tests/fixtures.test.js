@@ -50,7 +50,7 @@ describe('fixtures', () => {
       type: 'CHEQUING',
       maskedNumber: '3310',
       balance: 1542.88,
-      currency: 'USD',
+      currency: 'CAD',
     });
     expect(accounts[1]).toEqual({
       accountId: 'acct-12',
@@ -58,7 +58,7 @@ describe('fixtures', () => {
       type: 'SAVINGS',
       maskedNumber: '7765',
       balance: 6120.0,
-      currency: 'USD',
+      currency: 'CAD',
     });
     expect(accounts[2]).toEqual({
       accountId: 'acct-13',
@@ -74,7 +74,7 @@ describe('fixtures', () => {
       type: 'INVESTMENT',
       maskedNumber: '8821',
       balance: 23410.55,
-      currency: 'USD',
+      currency: 'CAD',
     });
 
     accounts.forEach((account) => {
@@ -130,6 +130,21 @@ describe('fixtures', () => {
       recentTransactions,
     });
     expect(Object.getPrototypeOf(homeByCustomerId)).toBeNull();
+  });
+
+  it('gives every token-resolved customerId a home payload', () => {
+    const { tokenToCustomerId, homeByCustomerId } = fixtures;
+
+    // GET /api/home looks the body up with no "customer has no data" branch,
+    // because the guard can only ever produce a customerId that appears in
+    // this map. Adding a token without its home payload must fail here
+    // rather than serve an empty 200.
+    Object.keys(tokenToCustomerId).forEach((token) => {
+      const customerId = tokenToCustomerId[token];
+      expect(
+        Object.prototype.hasOwnProperty.call(homeByCustomerId, customerId)
+      ).toBe(true);
+    });
   });
 });
 
