@@ -1,7 +1,18 @@
 // fixtures.test.js — guards the single source-of-truth data module against
 // accidental literal/typo drift. Every route built in later PRs reads from
 // this module, so if these values are wrong, every endpoint is wrong too.
+//
+// It also pins the OTHER hand-maintained copy of the same data: the examples
+// in openapi.yaml, which the iOS client generates its types from. Changing a
+// balance in fixtures.js for a demo and forgetting openapi.yaml must fail the
+// suite, not drift silently.
 const fixtures = require('../src/data/fixtures');
+const {
+  readExample,
+  HOME_200_EXAMPLE,
+  LOGIN_REQUEST_EXAMPLE,
+  LOGIN_200_EXAMPLE,
+} = require('./helpers/openapi');
 
 describe('fixtures', () => {
   it('exports the demo credentials and token', () => {
@@ -97,6 +108,36 @@ describe('fixtures', () => {
     recentTransactions.forEach((txn) => {
       expect(typeof txn.amount).toBe('number');
       expect(txn.postedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    });
+  });
+});
+
+describe('openapi.yaml examples match the fixture module', () => {
+  it('pins the /api/home 200 example to fixtures.js, field for field', () => {
+    const example = readExample(HOME_200_EXAMPLE);
+
+    // Guard the reader itself: a partial/empty parse must not pass quietly.
+    expect(Object.keys(example).sort()).toEqual([
+      'accounts',
+      'customer',
+      'recentTransactions',
+    ]);
+
+    expect(example.customer).toEqual(fixtures.customer);
+    expect(example.accounts).toEqual(fixtures.accounts);
+    expect(example.recentTransactions).toEqual(fixtures.recentTransactions);
+  });
+
+  it('pins the /api/login examples to the demo credentials and token', () => {
+    expect(readExample(LOGIN_REQUEST_EXAMPLE)).toEqual({
+      username: fixtures.credentials.username,
+      password: fixtures.credentials.password,
+    });
+
+    expect(readExample(LOGIN_200_EXAMPLE)).toEqual({
+      token: fixtures.TOKEN,
+      customerId: fixtures.customer.customerId,
+      firstName: fixtures.customer.firstName,
     });
   });
 });
