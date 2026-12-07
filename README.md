@@ -86,6 +86,11 @@ curl -i http://localhost:3000/api/home \
   -H 'Authorization: Bearer mock-token-cust-1002'
 ```
 
+The scheme name is matched case-insensitively (RFC 7235 §2.1), so
+`bearer <token>` works too — a lowercase curl typo reads as the header
+mistake it is instead of an auth failure. The token itself is matched
+exactly.
+
 **Home — 401 unauthorized** (missing, malformed and unknown tokens all return
 `{"error":"Unauthorized"}`):
 ```bash
