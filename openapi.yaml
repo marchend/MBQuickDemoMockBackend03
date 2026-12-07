@@ -97,31 +97,31 @@ paths:
                   customerId: cust-1002
                   firstName: Bankuser
                   lastName: One
-                  phone: "+1-647-555-0198"
+                  phoneNumber: "+1-647-555-0198"
                   authProvider: Okta
                 accounts:
                   - accountId: acct-11
-                    nickname: Everyday Chequing
+                    name: Everyday Chequing
                     type: CHEQUING
-                    last4: "3310"
+                    maskedNumber: "3310"
                     balance: 1542.88
                     currency: CAD
                   - accountId: acct-12
-                    nickname: Rainy Day Savings
+                    name: Rainy Day Savings
                     type: SAVINGS
-                    last4: "7765"
+                    maskedNumber: "7765"
                     balance: 6120.00
                     currency: CAD
                   - accountId: acct-13
-                    nickname: Cashback Mastercard
+                    name: Cashback Mastercard
                     type: CREDIT
-                    last4: "4490"
+                    maskedNumber: "4490"
                     balance: -243.10
                     availableCredit: 4756.90
                   - accountId: acct-14
-                    nickname: TFSA Investment
+                    name: TFSA Investment
                     type: INVESTMENT
-                    last4: "8821"
+                    maskedNumber: "8821"
                     balance: 23410.55
                     currency: CAD
                 recentTransactions:
@@ -167,9 +167,10 @@ components:
           type: string
     Customer:
       type: object
+      description: The demo customer profile. Every field is always sent, so all five are required - a missing one is a server regression, not an optional value the client should render around.
       # Every field is present on the demo customer in src/data/fixtures.js,
       # so none of them is optional in the generated client.
-      required: [customerId, firstName, lastName, phone, authProvider]
+      required: [customerId, firstName, lastName, phoneNumber, authProvider]
       properties:
         customerId:
           type: string
@@ -177,36 +178,52 @@ components:
           type: string
         lastName:
           type: string
-        phone:
+        phoneNumber:
           type: string
         authProvider:
           type: string
     Account:
       type: object
+      description: A customer account. The five required fields are always sent. Exactly one of `currency` (non-credit accounts) or `availableCredit` (the CREDIT account, which Landing shows as "$4,756.90 available" per §4.2) is present, and the `oneOf` below states that split, which tests/home.test.js asserts key-for-key.
       # The intersection of src/data/fixtures.js accounts: currency is absent
       # on the CREDIT account and availableCredit on the other three, so those
       # two stay optional. Everything else is guaranteed on every account.
-      required: [accountId, nickname, type, last4, balance]
+      required: [accountId, name, type, maskedNumber, balance]
       properties:
         accountId:
           type: string
-        nickname:
+        name:
           type: string
         type:
           type: string
           enum: [CHEQUING, SAVINGS, CREDIT, INVESTMENT]
-        last4:
+        maskedNumber:
           type: string
         balance:
           type: number
           format: double
         currency:
           type: string
+          description: ISO 4217 code; absent on the CREDIT account.
         availableCredit:
           type: number
           format: double
+      # availableCredit is present only on the CREDIT account, currency only on
+      # the other three. The annotation stays number/double (tests/fixtures.test.js
+      # pins every money field to exactly that pair), so the split is stated by
+      # the oneOf below rather than by a per-property description.
+      oneOf:
+        - title: AccountWithCurrency
+          required: [currency]
+          not:
+            required: [availableCredit]
+        - title: CreditAccount
+          required: [availableCredit]
+          not:
+            required: [currency]
     Transaction:
       type: object
+      description: A posted transaction. Every field is always sent, and `postedDate` is date-only `yyyy-MM-dd`, never a timestamp.
       required: [transactionId, description, amount, postedDate]
       properties:
         transactionId:

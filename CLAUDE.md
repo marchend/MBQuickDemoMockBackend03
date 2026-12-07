@@ -49,14 +49,29 @@ src/
   routes/
     login.js        # POST /api/login
     home.js         # GET  /api/home
+  middleware/
+    auth.js         # Bearer guard: token -> req.customerId, else 401
   data/
     fixtures.js      # single source of truth: customer, accounts, transactions
   lib/
     errors.js         # { "error": "<message>" } helper
 tests/
   smoke.test.js
+  login.test.js
+  home.test.js
+  fixtures.test.js  # also pins openapi.yaml examples to the fixtures
 openapi.yaml          # OpenAPI 3.0 contract — source of truth for iOS codegen
 ```
+
+## Response-shape conventions
+
+- Field names on `GET /api/home` are pinned by the brief §5.2: customer
+  `phoneNumber`; accounts `accountId`, `name`, `type`, `maskedNumber`,
+  `balance`, plus `currency` (non-credit) or `availableCredit` (CREDIT).
+  The iOS app decodes those names — renaming one blanks the Landing screen.
+- Money is always a JSON number; `postedDate` is date-only `yyyy-MM-dd`.
+- `openapi.yaml` examples must match `src/data/fixtures.js` field for field;
+  `tests/fixtures.test.js` fails the suite when they drift.
 
 ## Planned architecture
 
