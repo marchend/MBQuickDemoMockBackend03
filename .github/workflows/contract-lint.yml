@@ -1,0 +1,48 @@
+name: CI — Contract lint
+
+# Validates openapi.yaml as an OpenAPI 3.0 document (redocly's built-in
+# recommended ruleset). This is the check ci.yml cannot do: `npm test` runs
+# tests/helpers/openapi.js, a deliberate subset reader that pins VALUES and
+# annotations against src/data/fixtures.js but knows nothing about document
+# validity — a misplaced `enum`, a dangling `$ref` or a bad `format` would
+# sail straight through it.
+#
+# Unlike ci.yml this check is MEANT to go red: the iOS client generates its
+# types from openapi.yaml, so an invalid contract is a real defect, not the
+# absence of one.
+#
+# The linter is pinned inside the `lint:contract` npm script rather than added
+# to devDependencies: npx fetches it on demand, so the dep stays out of
+# package-lock.json and off the install path for `npm start` / `npm test`.
+#
+# Trigger policy mirrors ci.yml: PRs into develop and pushes to develop.
+
+on:
+  pull_request:
+    branches: ['develop']
+  push:
+    branches: ['develop']
+  workflow_dispatch:
+
+concurrency:
+  group: contract-lint-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  contract-lint:
+    name: contract-lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+
+      - name: Lint openapi.yaml
+        run: npm run lint:contract

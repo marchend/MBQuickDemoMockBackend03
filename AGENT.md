@@ -27,6 +27,19 @@ npm start      # serves on PORT, default 3000
 npm test
 ```
 
+## Validate the contract
+
+```bash
+npm run lint:contract   # pinned @redocly/cli, fetched via npx
+```
+
+Lints `openapi.yaml` as an OpenAPI 3.0 document. It also runs as the last
+step of `npm run lint`, and in CI on every PR into `develop`
+(`.github/workflows/contract-lint.yml`), so an invalid contract fails a check
+rather than relying on someone remembering the command. The Jest suite only
+pins the contract's *values* against `src/data/fixtures.js`; this is the only
+check that validates the *document*.
+
 ## Directory structure
 
 ```

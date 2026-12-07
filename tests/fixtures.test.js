@@ -9,10 +9,26 @@
 const fixtures = require('../src/data/fixtures');
 const {
   readExample,
+  readNode,
   HOME_200_EXAMPLE,
   LOGIN_REQUEST_EXAMPLE,
   LOGIN_200_EXAMPLE,
+  HOME_200_SCHEMA,
+  CUSTOMER_SCHEMA,
+  ACCOUNT_SCHEMA,
+  TRANSACTION_SCHEMA,
+  ACCOUNT_PROPERTIES,
+  TRANSACTION_PROPERTIES,
 } = require('./helpers/openapi');
+
+// Keys present on EVERY object in `objects` — the exact set the service
+// guarantees, and therefore the exact set openapi.yaml must mark `required`.
+function alwaysPresentKeys(objects) {
+  const everyKey = [...new Set(objects.flatMap((obj) => Object.keys(obj)))];
+  return everyKey
+    .filter((key) => objects.every((obj) => obj[key] !== undefined))
+    .sort();
+}
 
 describe('fixtures', () => {
   it('exports the demo credentials and token', () => {
@@ -148,6 +164,31 @@ describe('fixtures', () => {
   });
 });
 
+describe('findByUsername', () => {
+  it('finds the demo user ignoring case and surrounding whitespace', () => {
+    const expected = {
+      username: fixtures.credentials.username,
+      password: fixtures.credentials.password,
+      token: fixtures.TOKEN,
+      customerId: fixtures.customer.customerId,
+      firstName: fixtures.customer.firstName,
+    };
+
+    expect(fixtures.findByUsername(fixtures.credentials.username)).toEqual(expected);
+    expect(
+      fixtures.findByUsername(`  ${fixtures.credentials.username.toUpperCase()}  `)
+    ).toEqual(expected);
+  });
+
+  it('returns undefined for an unknown, blank, or non-string username', () => {
+    expect(fixtures.findByUsername('someone.else@acmebank.com')).toBeUndefined();
+    expect(fixtures.findByUsername('')).toBeUndefined();
+    expect(fixtures.findByUsername('   ')).toBeUndefined();
+    expect(fixtures.findByUsername(undefined)).toBeUndefined();
+    expect(fixtures.findByUsername(42)).toBeUndefined();
+  });
+});
+
 describe('openapi.yaml examples match the fixture module', () => {
   it('pins the /api/home 200 example to fixtures.js, field for field', () => {
     const example = readExample(HOME_200_EXAMPLE);
@@ -175,5 +216,83 @@ describe('openapi.yaml examples match the fixture module', () => {
       customerId: fixtures.customer.customerId,
       firstName: fixtures.customer.firstName,
     });
+  });
+});
+
+// The examples above pin the VALUES; these pin the TYPE ANNOTATIONS the iOS
+// client actually generates from. A money field left as a bare `number` or an
+// account `type` left as a bare `string` generates a weaker type than the
+// service guarantees, and nothing else in the suite would notice.
+describe('openapi.yaml schema annotations match the fixture value shapes', () => {
+  const MONEY = { type: 'number', format: 'double' };
+
+  it('annotates every money field as number/double', () => {
+    expect(readNode([...ACCOUNT_PROPERTIES, 'balance'])).toEqual(MONEY);
+    expect(readNode([...ACCOUNT_PROPERTIES, 'availableCredit'])).toEqual(MONEY);
+    expect(readNode([...TRANSACTION_PROPERTIES, 'amount'])).toEqual(MONEY);
+  });
+
+  it('annotates postedDate as a date-only string, not a timestamp', () => {
+    expect(readNode([...TRANSACTION_PROPERTIES, 'postedDate'])).toEqual({
+      type: 'string',
+      format: 'date',
+    });
+  });
+
+  it('constrains the account type to the enum the fixtures actually use', () => {
+    const accountType = readNode([...ACCOUNT_PROPERTIES, 'type']);
+
+    expect(accountType.type).toBe('string');
+    expect(accountType.enum).toEqual([
+      'CHEQUING',
+      'SAVINGS',
+      'CREDIT',
+      'INVESTMENT',
+    ]);
+
+    // A fixture type missing from the enum ships an iOS enum that cannot
+    // decode the live /api/home response.
+    fixtures.accounts.forEach((account) => {
+      expect(accountType.enum).toContain(account.type);
+    });
+  });
+});
+
+// In OpenAPI every property is optional unless listed in `required`, so a
+// schema without one generates `var balance: Double?` on the iOS side even
+// though /api/home always sends it. These pin the required list to the set of
+// fields the fixtures actually guarantee, derived from fixtures.js rather than
+// restated, so adding a field to the data without declaring it fails here.
+describe('openapi.yaml required lists match the fields the fixtures guarantee', () => {
+  it('requires every Customer field', () => {
+    expect(readNode(CUSTOMER_SCHEMA).required.sort()).toEqual(
+      alwaysPresentKeys([fixtures.customer])
+    );
+  });
+
+  it('requires every Account field the fixtures always send, and no more', () => {
+    const required = readNode(ACCOUNT_SCHEMA).required;
+
+    expect(required.slice().sort()).toEqual(alwaysPresentKeys(fixtures.accounts));
+
+    // currency is absent on the CREDIT account and availableCredit on the
+    // other three: marking either required would generate a non-optional
+    // Swift property the live response cannot always fill.
+    expect(required).not.toContain('currency');
+    expect(required).not.toContain('availableCredit');
+  });
+
+  it('requires every Transaction field', () => {
+    expect(readNode(TRANSACTION_SCHEMA).required.sort()).toEqual(
+      alwaysPresentKeys(fixtures.recentTransactions)
+    );
+  });
+
+  it('requires all three top-level keys of the /api/home 200 body', () => {
+    expect(readNode(HOME_200_SCHEMA).required.sort()).toEqual([
+      'accounts',
+      'customer',
+      'recentTransactions',
+    ]);
   });
 });
